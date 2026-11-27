@@ -84,7 +84,8 @@ export async function DELETE(request: NextRequest) {
       );
     }
     return ok(await getCart(customerId));
-  } catch (e) {
+  } 
+  catch (e) {
     return handle(e);
   }
 }
