@@ -1,3 +1,6 @@
+// Team 2: Order & Inventory Management - OOP Domain Entities
+// Encapsulates CartItem, Order, Inventory, and Invoice state machine transitions
+
 /**
  * src/domain/team2.ts
  *
