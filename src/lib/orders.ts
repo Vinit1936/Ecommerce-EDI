@@ -1,3 +1,5 @@
+// Team 2: Order & Inventory Management - Atomic transaction handling
+// Ensures row-level lock (FOR UPDATE) prevents race conditions and overselling
 /**
  * Order placement and lifecycle — Team 2.
  *
