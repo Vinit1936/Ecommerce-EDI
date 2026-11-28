@@ -113,7 +113,7 @@ export default function CartPage() {
               {/* Product Thumbnail Right (Full-bleed square photo per design spec) */}
               <div className="relative w-28 h-28 sm:w-36 sm:h-36 bg-[#FFFFFF] flex-shrink-0">
                 <Image
-                  src={item.product.images[0]}
+                  src={item.product.images[0] || '/images/products/hh-01-1.jpg'}
                   alt={item.product.name}
                   fill
                   sizes="150px"

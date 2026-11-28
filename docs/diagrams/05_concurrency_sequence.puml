@@ -1,0 +1,79 @@
+@startuml
+autonumber
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam sequenceMessageAlign center
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+
+skinparam title {
+  FontColor #13294B
+  FontSize 17
+  FontStyle bold
+}
+
+skinparam participant {
+  BackgroundColor #F8FAFC
+  BorderColor #13294B
+  FontColor #13294B
+  FontStyle bold
+}
+
+skinparam actor {
+  BackgroundColor #EFF6FF
+  BorderColor #13294B
+  FontColor #13294B
+}
+
+skinparam note {
+  BackgroundColor #EFF6FF
+  BorderColor #00B4D8
+  FontColor #13294B
+}
+
+skinparam ArrowColor #1D569D
+
+title Sequence Diagram — Concurrent Order Placement, Payment & Webhook Settlement
+
+actor "Customer\nBrowser" as Cust
+participant "Order API\n(/api/orders)" as OrderAPI
+database "Neon PostgreSQL\n(products, orders)" as DB
+participant "Payment Gateway\n(Mock / Razorpay)" as GW
+participant "Payment & Webhook API\n(/api/payments/*)" as PayAPI
+actor "Admin\nDashboard" as Adm
+
+== Phase 1: Concurrency-Safe Atomic Order Placement ==
+Cust -> OrderAPI : POST /api/orders (shipping details)
+OrderAPI -> DB : Read customer cart & sort productIds (deadlock prevention)
+OrderAPI -> DB : BEGIN Transaction — Single Atomic CTE\nUPDATE products SET stock_qty = stock_qty - qty WHERE stock_qty >= qty
+note right of DB : Row lock acquired in sorted ID order\nRe-evaluated via EvalPlanQual (zero overselling)
+alt Sufficient Stock Available
+  DB -> DB : Mirror decrement to inventories, INSERT order (PENDING),\norder_items, order_statuses, invoices & DELETE carts
+  DB --> OrderAPI : COMMIT (orderId, invoiceNo)
+  OrderAPI --> Cust : 201 Created (Order Summary + Invoice No)
+else Insufficient Stock (Race Lost)
+  DB --> OrderAPI : Rollback (0 rows inserted)
+  OrderAPI --> Cust : 409 Conflict (INSUFFICIENT_STOCK)
+end
+
+== Phase 2: Payment Gateway Processing & Webhook Verification ==
+Cust -> PayAPI : POST /api/payments (orderId)
+PayAPI -> GW : charge(amount, verificationInput)
+GW --> PayAPI : gatewayTxnId & status
+GW -> PayAPI : POST /api/payments/webhook (HMAC-SHA256 header)
+PayAPI -> PayAPI : Verify signature via crypto.timingSafeEqual()
+alt Valid Signature & Charge Success
+  PayAPI -> DB : Atomic tx: Payment(COMPLETED) + Transaction(PAYMENT, SUCCESS)\n+ Order(CONFIRMED) + AuditLog + Notification
+  PayAPI --> Cust : 201 Payment Confirmed
+else Forged Signature or Card Declined
+  PayAPI --> GW : 400 / 402 Rejected (No order confirmation)
+end
+
+== Phase 3: Order Tracking & Admin Fulfillment ==
+Cust -> DB : GET /orders/[id] & /invoice (View stepper & print invoice)
+Adm -> OrderAPI : PATCH /api/admin/orders (SHIPPED -> DELIVERED)
+OrderAPI -> DB : Update order status, log OrderStatus & notify Customer
+
+@enduml

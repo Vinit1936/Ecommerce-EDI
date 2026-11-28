@@ -5,13 +5,25 @@ import { ProductCard } from '@/components/ui/ProductCard';
 import { ActionLink } from '@/components/ui/Button';
 import { Colophon } from '@/components/layout/Colophon';
 
+export const dynamic = 'force-dynamic';
+
 export default async function HomePage() {
-  const [featuredProducts, apparel, CATEGORIES] = await Promise.all([
-    getFeaturedProducts(7),
-    listProducts({ category: 'APPAREL', limit: 4 }),
-    listCategoryNames(),
-  ]);
+  const [featuredProducts, apparel, outerwear, footwear, accessories, objects, allCount, CATEGORIES] =
+    await Promise.all([
+      getFeaturedProducts(7),
+      listProducts({ category: 'APPAREL', limit: 4 }),
+      listProducts({ category: 'OUTERWEAR', limit: 4 }),
+      listProducts({ category: 'FOOTWEAR', limit: 2 }),
+      listProducts({ category: 'ACCESSORIES', limit: 2 }),
+      listProducts({ category: 'OBJECTS', limit: 4 }),
+      listProducts({ limit: 1 }),
+      listCategoryNames(),
+    ]);
   const apparelProducts = apparel.products;
+  const outerwearProducts = outerwear.products;
+  const footwearAndAccessories = [...footwear.products, ...accessories.products];
+  const objectProducts = objects.products;
+  const totalSpecimens = allCount.total;
 
   return (
     <div className="min-h-screen text-[#F0301A]">
@@ -23,7 +35,7 @@ export default async function HomePage() {
               ● EDITION 2026 / MONTEVIDEO
             </span>
             <span className="text-xs md:text-sm font-bold uppercase tracking-widest text-[#F0301A]">
-              01 — 12 SPECIMENS
+              01 — {String(totalSpecimens).padStart(2, '0')} SPECIMENS
             </span>
           </div>
 
@@ -126,6 +138,66 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* Outerwear Collection Highlights */}
+      {outerwearProducts.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-16">
+          <div className="hairline-t pt-8 mb-6 flex items-center justify-between">
+            <h2 className="font-display-grotesk font-black text-2xl md:text-3xl uppercase tracking-tight">
+              ● OUTERWEAR ARCHIVE
+            </h2>
+            <ActionLink href="/shop?category=OUTERWEAR" size="sm">
+              SEE ALL OUTERWEAR
+            </ActionLink>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {outerwearProducts.map((product) => (
+              <ProductCard key={product.id} product={product} aspectRatio="square" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Footwear & Accessories Highlights */}
+      {footwearAndAccessories.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-16">
+          <div className="hairline-t pt-8 mb-6 flex items-center justify-between">
+            <h2 className="font-display-grotesk font-black text-2xl md:text-3xl uppercase tracking-tight">
+              ● FOOTWEAR &amp; CARRY
+            </h2>
+            <ActionLink href="/shop?category=FOOTWEAR" size="sm">
+              EXPLORE FOOTWEAR
+            </ActionLink>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {footwearAndAccessories.map((product) => (
+              <ProductCard key={product.id} product={product} aspectRatio="square" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Brutalist Objects Highlights */}
+      {objectProducts.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-16">
+          <div className="hairline-t pt-8 mb-6 flex items-center justify-between">
+            <h2 className="font-display-grotesk font-black text-2xl md:text-3xl uppercase tracking-tight">
+              ● STUDIO OBJECTS
+            </h2>
+            <ActionLink href="/shop?category=OBJECTS" size="sm">
+              SEE ALL OBJECTS
+            </ActionLink>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {objectProducts.map((product) => (
+              <ProductCard key={product.id} product={product} aspectRatio="square" />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Colophon Statement Band */}
       <Colophon />

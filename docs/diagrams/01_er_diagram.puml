@@ -1,0 +1,288 @@
+@startuml
+left to right direction
+hide circle
+skinparam linetype polyline
+skinparam dpi 150
+skinparam backgroundColor #FFFFFF
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam nodesep 34
+skinparam ranksep 56
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 10
+
+skinparam title {
+  FontColor #13294B
+  FontSize 18
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1D569D
+  HeaderBackgroundColor #DBEAFE
+  FontColor #13294B
+  AttributeFontColor #1E293B
+  AttributeFontSize 9
+  FontSize 11
+  FontStyle bold
+}
+
+skinparam ArrowColor #1D569D
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 9
+
+title Entity-Relationship (ER) Diagram — E-Commerce Order Management Platform (21 Tables)
+
+' --- COLUMN 1: Auth, Users & System Logs ---
+entity "roles" as roles {
+  * id : uuid <<PK>>
+  --
+  * name : varchar(50) <<UK>>
+  created_at : timestamp
+}
+
+entity "users" as users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar(255) <<UK>>
+  * password_hash : varchar(255)
+  * is_active : boolean
+  last_login_at : timestamp
+  * role_id : uuid <<FK>>
+}
+
+entity "notifications" as notifications {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * message : text
+  * read : boolean
+  created_at : timestamp
+}
+
+entity "audit_logs" as audit_logs {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * action : AuditAction
+  * entity : varchar(100)
+  * entity_id : uuid
+}
+
+entity "reports" as reports {
+  * id : uuid <<PK>>
+  --
+  * type : ReportType
+  * generated_by : uuid <<FK>>
+  generated_at : timestamp
+}
+
+entity "backup_histories" as backup_histories {
+  * id : uuid <<PK>>
+  --
+  * file_url : text
+  * status : BackupStatus
+  created_at : timestamp
+}
+
+' --- COLUMN 2: Customers & Catalog Metadata ---
+entity "customers" as customers {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK,UK>>
+  * first_name : varchar(100)
+  * last_name : varchar(100)
+  phone : varchar(30)
+  * address : varchar(255)
+  * city : varchar(100)
+  postal_code : varchar(20)
+  country : varchar(100)
+}
+
+entity "categories" as categories {
+  * id : uuid <<PK>>
+  --
+  * name : varchar(100)
+  parent_category_id : uuid <<FK>>
+}
+
+entity "brands" as brands {
+  * id : uuid <<PK>>
+  --
+  * name : varchar(100)
+}
+
+entity "warehouses" as warehouses {
+  * id : uuid <<PK>>
+  --
+  * name : varchar(100)
+  * location : varchar(255)
+}
+
+' --- COLUMN 3: Core Products, Cart, Wishlist & Reviews ---
+entity "product_reviews" as product_reviews {
+  * id : uuid <<PK>>
+  --
+  * product_id : uuid <<FK,UK>>
+  * customer_id : uuid <<FK,UK>>
+  * rating : int
+  comment : text
+}
+
+entity "carts" as carts {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK,UK>>
+  * product_id : uuid <<FK,UK>>
+  * quantity : int
+  * selected_size : varchar(50)
+  * selected_color : varchar(50)
+}
+
+entity "wishlists" as wishlists {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK,UK>>
+  * product_id : uuid <<FK,UK>>
+  created_at : timestamp
+}
+
+entity "products" as products {
+  * id : uuid <<PK>>
+  --
+  * sku : varchar(50) <<UK>>
+  * specimen_no : varchar(100)
+  * name : varchar(255)
+  * price : decimal(12,2)
+  original_price : decimal(12,2)
+  * stock_qty : int
+  is_featured, is_new, is_sale : bool
+  * category_id : uuid <<FK>>
+  * brand_id : uuid <<FK>>
+}
+
+entity "inventories" as inventories {
+  * id : uuid <<PK>>
+  --
+  * product_id : uuid <<FK,UK>>
+  * warehouse_id : uuid <<FK,UK>>
+  * quantity_available : int
+}
+
+' --- COLUMN 4: Orders & Fulfillment ---
+entity "orders" as orders {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK>>
+  * total_amount : decimal(12,2)
+  * status : OrderStatusType
+  shipping_name, address, city : varchar
+  shipping_method : varchar(50)
+  * shipping_cost : decimal(12,2)
+  created_at : timestamp
+}
+
+entity "order_items" as order_items {
+  * id : uuid <<PK>>
+  --
+  * order_id : uuid <<FK>>
+  * product_id : uuid <<FK>>
+  * quantity : int
+  * unit_price : decimal(12,2)
+  selected_size, color : varchar
+}
+
+entity "order_statuses" as order_statuses {
+  * id : uuid <<PK>>
+  --
+  * order_id : uuid <<FK>>
+  * status : OrderStatusType
+  changed_at : timestamp
+}
+
+' --- COLUMN 5: Invoices & Financial Settlement ---
+entity "invoices" as invoices {
+  * id : uuid <<PK>>
+  --
+  * order_id : uuid <<FK,UK>>
+  * invoice_no : varchar(50) <<UK>>
+  * total_amount : decimal(12,2)
+  issued_at : timestamp
+}
+
+entity "payments" as payments {
+  * id : uuid <<PK>>
+  --
+  * order_id : uuid <<FK>>
+  * amount : decimal(12,2)
+  * status : PaymentStatus
+  * gateway_txn_id : varchar(255)
+}
+
+entity "transactions" as transactions {
+  * id : uuid <<PK>>
+  --
+  * payment_id : uuid <<FK>>
+  * type : TransactionType
+  * amount : decimal(12,2)
+  * status : TransactionStatus
+}
+
+' Column stacking
+roles -[hidden]d-> users
+users -[hidden]d-> notifications
+notifications -[hidden]d-> audit_logs
+audit_logs -[hidden]d-> reports
+reports -[hidden]d-> backup_histories
+
+customers -[hidden]d-> categories
+categories -[hidden]d-> brands
+brands -[hidden]d-> warehouses
+
+product_reviews -[hidden]d-> carts
+carts -[hidden]d-> wishlists
+wishlists -[hidden]d-> products
+products -[hidden]d-> inventories
+
+orders -[hidden]d-> invoices
+invoices -[hidden]d-> order_statuses
+order_statuses -[hidden]d-> order_items
+
+payments -[hidden]d-> transactions
+
+' Horizontal rank separation
+users -[hidden]r-> customers
+customers -[hidden]r-> carts
+products -[hidden]r-> order_items
+orders -[hidden]r-> payments
+
+' ER Relationships
+roles ||--o{ users : "authorizes"
+users ||--o| customers : "profiles"
+users ||--o{ notifications : "receives"
+users ||--o{ audit_logs : "triggers"
+users ||--o{ reports : "generates"
+
+categories ||--o{ categories : "parent/child"
+categories ||--o{ products : "classifies"
+brands ||--o{ products : "produces"
+
+customers ||--o{ product_reviews : "writes"
+products ||--o{ product_reviews : "reviewed"
+customers ||--o{ carts : "owns"
+products ||--o{ carts : "in_bag"
+customers ||--o{ wishlists : "saves"
+products ||--o{ wishlists : "bookmarked"
+products ||--o{ inventories : "stocked_in"
+warehouses ||--o{ inventories : "stores"
+
+customers ||--o{ orders : "places"
+orders ||--o{ order_items : "contains"
+products ||--o{ order_items : "ordered_as"
+orders ||--o{ order_statuses : "tracks"
+orders ||--o| invoices : "bills"
+orders ||--o{ payments : "settled_by"
+payments ||--o{ transactions : "records"
+
+@enduml

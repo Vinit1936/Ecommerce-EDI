@@ -1,0 +1,130 @@
+@startuml
+left to right direction
+skinparam dpi 160
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam nodesep 12
+skinparam ranksep 52
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 10
+
+skinparam title {
+  FontColor #13294B
+  FontSize 18
+  FontStyle bold
+}
+
+skinparam actor {
+  BackgroundColor #EFF6FF
+  BorderColor #13294B
+  FontColor #13294B
+  FontStyle bold
+}
+
+skinparam rectangle {
+  BackgroundColor #F8FAFC
+  BorderColor #13294B
+  FontColor #13294B
+  FontStyle bold
+  FontSize 13
+}
+
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1D569D
+  FontColor #1E293B
+  FontSize 10
+}
+
+skinparam ArrowColor #1D569D
+skinparam ArrowFontColor #475569
+skinparam ArrowFontSize 9
+
+title Use Case Diagram — E-Commerce Order Management Platform
+
+actor "Customer" as C
+actor "Vendor" as V
+
+rectangle "E-Commerce Order Management Platform (Next.js 16 + PostgreSQL)" {
+  ' Column 1 (Left — Customer & Vendor Storefront Use Cases: 11 ovals)
+  usecase "Register & Atomic Profile" as UC_Reg
+  usecase "Browse, Search & Filter" as UC_Browse
+  usecase "Manage Profile & Password" as UC_Profile
+  usecase "Submit Product Review" as UC_Review
+  usecase "Manage Persistent Cart" as UC_Cart
+  usecase "Manage Wishlist" as UC_Wishlist
+  usecase "Checkout & Place Order" as UC_Checkout
+  usecase "Cancel Order & Restock" as UC_Cancel
+  usecase "Track Order & Print Invoice" as UC_Track
+  usecase "Sign In & JWT Session" as UC_Login
+  usecase "Manage Brand Inventory" as UC_VendorStock
+
+  ' Column 2 (Center — Automated Order, Payment & Ledger Use Cases: 5 ovals)
+  usecase "Atomic CTE Row Lock" as UC_Lock
+  usecase "Authorise Payment Gateway" as UC_Pay
+  usecase "Verify HMAC Webhook" as UC_Webhook
+  usecase "Record Payment & Refund Ledger" as UC_Ledger
+  usecase "Receive Live Notifications" as UC_Notify
+
+  ' Column 3 (Right — Admin Portal & System Operations: 6 ovals)
+  usecase "Product, Category & Brand CRUD" as UC_CatalogCRUD
+  usecase "Multi-Warehouse Transfers" as UC_Warehouse
+  usecase "Manage Customer Accounts" as UC_CustAdmin
+  usecase "Analytics Dashboard & CSV Export" as UC_Reports
+  usecase "Audit Logs, Health & DB Backup" as UC_Backup
+  usecase "Fulfill & Dispatch Orders" as UC_Fulfill
+}
+
+actor "Payment Gateway\n(Razorpay / Stripe)" as PG
+actor "Administrator" as A
+
+' Left Actors -> Column 1
+C --> UC_Reg
+C --> UC_Browse
+C --> UC_Profile
+C --> UC_Review
+C --> UC_Cart
+C --> UC_Wishlist
+C --> UC_Checkout
+C --> UC_Cancel
+C --> UC_Track
+C --> UC_Login
+
+V --> UC_Login
+V --> UC_VendorStock
+
+' Column 1 -> Column 2 (Includes / Extends)
+UC_Checkout ..> UC_Lock : <<include>>
+UC_Checkout ..> UC_Pay : <<include>>
+UC_Checkout ..> UC_Notify : <<include>>
+UC_Pay ..> UC_Ledger : <<include>>
+UC_Cancel ..> UC_Ledger : <<include>>
+UC_Cancel ..> UC_Notify : <<include>>
+UC_Webhook ..> UC_Ledger : <<include>>
+
+' Force Column 2 -> Column 3 separation so height stays compact and PG/Admin sit on the right!
+UC_Lock -[hidden]-> UC_CatalogCRUD
+UC_Pay -[hidden]-> UC_Warehouse
+UC_Webhook -[hidden]-> UC_CustAdmin
+UC_Notify -[hidden]-> UC_Backup
+UC_Pay -[hidden]-> UC_Reports
+UC_Notify -[hidden]-> UC_Fulfill
+
+' Payment Gateway on right (connected cleanly from Column 2)
+UC_Pay --> PG
+UC_Webhook <-- PG
+
+' Administrator on right -> Column 3 (plus Auth & Order Fulfillment!)
+UC_CatalogCRUD <-- A
+UC_Warehouse <-- A
+UC_CustAdmin <-- A
+UC_Reports <-- A
+UC_Backup <-- A
+UC_Fulfill <-- A
+UC_Login <-- A
+UC_Track ..> UC_Fulfill : <<include>>
+
+PG -[hidden]d-> A
+
+@enduml

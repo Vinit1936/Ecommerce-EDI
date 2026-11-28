@@ -156,7 +156,7 @@ export default function WishlistPage() {
                 {/* Photo */}
                 <Link href={`/product/${product.slug}`} className="block relative aspect-square bg-[#FFFFFF] overflow-hidden">
                   <Image
-                    src={product.images[0]}
+                    src={product.images[0] || '/images/products/hh-01-1.jpg'}
                     alt={product.name}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"

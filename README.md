@@ -194,11 +194,14 @@ npx tsc --noEmit
 
 ## 📄 Documentation Sitemap
 
-- [DEMO_SCRIPT.md](DEMO_SCRIPT.md): Step-by-step 14-action review presentation script and team talking points.
-- [TODAY.md](TODAY.md): Full development sprint log and completed wave checklists.
-- [CHECKLIST.md](CHECKLIST.md): Granular module-by-module implementation status matrix.
-- [reviewone.md](reviewone.md): Complete internal architectural dossier with dual-layer plain English and technical explanations.
-- [HANDOFF.md](HANDOFF.md): Engineering quickstart guide for teammates.
+- [docs/SRS.md](docs/SRS.md): IEEE Std 830-1998 Software Requirement Specification covering all modules, roles, and KPIs.
+- [docs/ER_DIAGRAM.md](docs/ER_DIAGRAM.md): Entity-Relationship database schema specification for all relational tables.
+- [docs/UML_DIAGRAMS.md](docs/UML_DIAGRAMS.md): Use Case, Class, Activity, and Concurrency Sequence diagrams.
+- [docs/INTEGRATION_REPORT.md](docs/INTEGRATION_REPORT.md): Cross-team module integration architecture and API contracts.
+- [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md): Unit tests, concurrency stress verification, and performance benchmark report.
+- [docs/diagrams/](docs/diagrams/): Rendered PNG and PlantUML architecture, ER, class, use-case, activity, and sequence diagrams.
+- [docs/E-commerce order Management.pdf](docs/E-commerce%20order%20Management.pdf): Original project specification document.
+- [docs/E-Commerce_Order_Management_Platform.pptx](docs/E-Commerce_Order_Management_Platform.pptx): Project presentation deck for Group A4.
 
 ---
 

@@ -1,0 +1,203 @@
+@startuml
+top to bottom direction
+skinparam dpi 150
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam nodesep 18
+skinparam ranksep 28
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 10
+
+skinparam title {
+  FontColor #13294B
+  FontSize 18
+  FontStyle bold
+}
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #CBD5E1
+  FontColor #13294B
+  FontStyle bold
+  FontSize 12
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1D569D
+  HeaderBackgroundColor #DBEAFE
+  FontColor #13294B
+  AttributeFontColor #1E293B
+  FontSize 11
+  AttributeFontSize 9
+}
+
+skinparam ArrowColor #1D569D
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 9
+
+title UML Class Diagram — Object-Oriented Domain Layer (src/domain)
+
+package "Team 2: Cart, Orders & Inventory (team2)" as P2 {
+  class Cart {
+    - _customerId, _items[]
+    --
+    + get itemCount() / subtotal() : number
+    + addItem(product, qty, size, color)
+    + removeItem(...) / clear()
+  }
+
+  class CartItem {
+    - _product, _quantity
+    - _selectedSize, _selectedColor
+    --
+    + get lineTotal() : number
+    + increment(qty) / setQuantity(qty)
+  }
+
+  class Order {
+    - _id, _customerId, _items[]
+    - _shippingCost, _status, _history[]
+    --
+    + get totalAmount() : number
+    + isCancellable() : boolean
+    + confirm() / cancel() / advanceStatus()
+  }
+
+  class Inventory {
+    - _productId, _warehouseId
+    - _quantityAvailable
+    --
+    + adjust(delta) : void
+    + transferTo(dest, amount) : void
+  }
+
+  class Invoice {
+    - _invoiceNo, _orderId
+    - _totalAmount, _issuedAt
+    --
+    + formatSummary() : string
+  }
+}
+
+package "Team 1: Identity & Catalog (team1)" as P1 {
+  class User {
+    - _id, _email, _role, _isActive
+    - _passwordHash, _lastLoginAt
+    --
+    + verifyPassword(candidate) : Promise<boolean>
+    + setPassword(newPassword) : Promise<void>
+    + recordLogin() / activate() / deactivate()
+  }
+
+  class Customer {
+    - _id, _user, _firstName, _lastName
+    - _phone, _address, _city, _country
+    --
+    + get fullName() : string
+    + get shippingAddressString() : string
+    + updateAddress(...) : void
+  }
+
+  class Category {
+    - _id, _name
+    - _parentCategory, _subCategories[]
+    --
+    + addSubCategory(category) : void
+    + getFullHierarchyPath() : string
+  }
+
+  class Brand {
+    - _id, _name, _products[]
+    --
+    + addProduct(product) : void
+    + getProductCount() : number
+  }
+
+  class Product {
+    - _id, _sku, _name
+    - _price, _originalPrice, _stockQty
+    --
+    + get isSale() : boolean
+    + hasAvailableStock(qty) : boolean
+    + reserveStock(qty) / restock(qty)
+    + applyDiscount(percent) : void
+  }
+}
+
+package "Team 3: Payments, Alerts & Reports (team3)" as P3 {
+  class Notification {
+    - _id, _userId
+    - _message, _read, _createdAt
+    --
+    + markAsRead() : void
+  }
+
+  class Report {
+    - _id, _type, _generatedAt
+    - _rows : Record[]
+    --
+    + exportCsv() : string
+  }
+
+  class Payment {
+    - _id, _orderId, _amount
+    - _status, _gatewayTxnId, _transactions[]
+    --
+    + markCompleted(txnId) : Transaction
+    + markFailed(reason) : Transaction
+    + refund() : Transaction
+  }
+
+  class Transaction {
+    - _id, _paymentId
+    - _type : TransactionType
+    - _amount : number
+    - _status : TransactionStatus
+    - _createdAt : Date
+  }
+}
+
+' Vertical stack inside each package
+Cart -[hidden]d-> CartItem
+CartItem -[hidden]d-> Order
+Order -[hidden]d-> Inventory
+Inventory -[hidden]d-> Invoice
+
+User -[hidden]d-> Customer
+Customer -[hidden]d-> Category
+Category -[hidden]d-> Brand
+Brand -[hidden]d-> Product
+
+Notification -[hidden]d-> Report
+Report -[hidden]d-> Payment
+Payment -[hidden]d-> Transaction
+
+' Keep Team 2 (Left) | Team 1 (Middle) | Team 3 (Right) to minimize line crossings!
+Cart -[hidden]r-> User
+User -[hidden]r-> Notification
+CartItem -[hidden]r-> Customer
+Customer -[hidden]r-> Report
+Order -[hidden]r-> Category
+Category -[hidden]r-> Payment
+Inventory -[hidden]r-> Brand
+Brand -[hidden]r-> Transaction
+Invoice -[hidden]r-> Product
+
+' Relationships (norank preserves clean 3-column grid)
+User "1" -[norank]- "0..1" Customer : profiles
+Category "1" *-[norank]- "0..*" Category : subCategories
+Category "1" o-[norank]- "0..*" Product : classifies
+Brand "1" o-[norank]- "0..*" Product : produces
+Cart "1" *-[norank]- "0..*" CartItem : contains
+CartItem "0..*" -[norank]-> "1" Product : references
+Order "1" *-[norank]- "1..*" CartItem : items
+Product "1" -[norank]- "0..*" Inventory : stocked_in
+Order "1" -[norank]- "1" Invoice : issues
+Order "1" -[norank]- "0..*" Payment : settles
+Payment "1" *-[norank]- "0..*" Transaction : records
+User "1" -[norank]- "0..*" Notification : receives
+User "1" -[norank]- "0..*" Report : generates
+
+@enduml

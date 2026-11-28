@@ -1,0 +1,108 @@
+@startuml
+left to right direction
+skinparam dpi 150
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam nodesep 20
+skinparam ranksep 60
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 10
+
+skinparam title {
+  FontColor #13294B
+  FontSize 18
+  FontStyle bold
+}
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #13294B
+  FontColor #13294B
+  FontStyle bold
+  FontSize 12
+}
+
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #1D569D
+  FontColor #1E293B
+  FontSize 10
+}
+
+skinparam database {
+  BackgroundColor #EFF6FF
+  BorderColor #13294B
+  FontColor #13294B
+  FontStyle bold
+}
+
+skinparam actor {
+  BackgroundColor #EFF6FF
+  BorderColor #13294B
+  FontColor #13294B
+}
+
+skinparam ArrowColor #1D569D
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 9
+
+title System Architecture Diagram — Next.js 16 Full-Stack Platform
+
+package "1. Clients & External" as Tier1 {
+  actor "Customer Browser" as Cust
+  actor "Vendor Portal" as Vend
+  actor "Admin Console" as Adm
+  component "Payment Gateway\n(Mock / Razorpay / Stripe)" as GW
+}
+
+package "2. Edge & Presentation (Next.js 16)" as Tier2 {
+  component "Edge Route Proxy\n(src/proxy.ts)\nSession Cookie Guard" as Proxy
+  component "Server Components (RSC)\n/shop, /product/[id],\n/orders/[id], /invoice" as RSC
+  component "Interactive Client UI\n/cart, /checkout, /wishlist,\n/account, /dashboard/*" as Client
+}
+
+package "3. API & Business Logic (/api/*)" as Tier3 {
+  component "Zod Validation & Auth\nNextAuth v5 (JWT) + bcryptjs\nrequireRole(CUSTOMER|VENDOR|ADMIN)" as Auth
+  component "Order & Concurrency Engine\nsrc/lib/orders.ts\nAtomic PostgreSQL CTE + Row Locks" as OrderEng
+  component "Payment & Webhook Adapter\ngateway.ts + razorpay.ts\nHMAC-SHA256 + timingSafeEqual" as PayEng
+  component "Admin, Reports & Backup\nstats.ts, audit.ts, notify.ts,\nbackup.ts (CSV & JSON)" as AdminEng
+  component "OOP Domain & Structures\nsrc/domain/* (14 classes)\nProductTrie, OrderQueue, Stack" as DomainDS
+}
+
+package "4. Persistence & Storage" as Tier4 {
+  component "Prisma ORM v7.9\n(@prisma/adapter-pg)\nMigrations & Seed" as Prisma
+  database "Neon Serverless PostgreSQL\n21 Relational Tables\nUUID PKs + Foreign Keys + ACID" as PG
+  folder "Local Disk Storage\npublic/uploads/products/\nbackups/*.json" as Disk
+}
+
+' Tier 1 -> Tier 2
+Cust --> Proxy : HTTPS
+Vend --> Proxy : HTTPS
+Adm --> Proxy : HTTPS
+
+' Intra-Tier 2 (norank keeps Proxy, RSC, Client stacked in Column 2!)
+Proxy -[norank]-> RSC : SSR
+Proxy -[norank]-> Client : App Shell
+
+' Tier 2 -> Tier 3
+RSC --> Prisma : Direct Reads
+Client --> Auth : REST /api/*
+
+' Intra-Tier 3 (norank keeps Auth, OrderEng, PayEng, AdminEng, DomainDS stacked in Column 3!)
+Auth -[norank]-> OrderEng : Checkout
+Auth -[norank]-> PayEng : Payment
+Auth -[norank]-> AdminEng : Admin/Vendor
+OrderEng -[norank]-> DomainDS : Domain/DS
+
+' Payment Gateway <-> PayEng
+GW <--> PayEng : Charge & HMAC Webhook
+
+' Tier 3 -> Tier 4
+OrderEng --> Prisma : Atomic CTE Tx
+PayEng --> Prisma : Payment & Ledger
+AdminEng --> Prisma : Aggregates & Audit
+AdminEng --> Disk : Uploads & Backups
+Prisma --> PG : Pooled TLS SQL
+
+@enduml

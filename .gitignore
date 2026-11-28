@@ -46,9 +46,23 @@ CLAUDE.md
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# development process markdown files & scratch planning docs
+CHECKLIST.md
+DEMO_SCRIPT.md
+HANDOFF.md
+TODAY.md
+Techstack.md
+design.md
+ppt.md
+video.md
 prompt.md
 reviewone.md
 steps.md
+
+# presentation design reference & recorded walkthrough videos
+ppt_format_only_for_design.pdf
+*.mp4
 
 # uploads
 /public/uploads/products/*

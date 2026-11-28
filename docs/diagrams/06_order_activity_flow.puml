@@ -1,0 +1,83 @@
+@startuml
+left to right direction
+skinparam dpi 160
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam nodesep 14
+skinparam ranksep 20
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 10
+
+skinparam title {
+  FontColor #13294B
+  FontSize 17
+  FontStyle bold
+}
+
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #1D569D
+  FontColor #1E293B
+  StartColor #13294B
+  EndColor #13294B
+  AttributeFontColor #475569
+}
+
+skinparam ArrowColor #1D569D
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 9
+
+title Activity Flow Diagram — Checkout, Atomic Stock Locking, Payment & Fulfillment
+
+state "1. Bag & Auth" as S1 {
+  [*] --> ReviewBag : /checkout
+  state "Signed In?" as AuthChoice <<choice>>
+  ReviewBag --> AuthChoice
+  AuthChoice --> MergeCart : No (Login +\nMerge Bag)
+  AuthChoice --> AddressForm : Yes
+  MergeCart --> AddressForm : Shipping
+}
+
+state "2. Atomic PostgreSQL CTE" as S2 {
+  SortLock : Sort productIds\n(Deadlock Safe)
+  RowLock : Lock & Update Stock\n(stock_qty >= qty)
+  state "Stock OK?" as StockChoice <<choice>>
+  Rollback409 : Rollback TX\n(409 Conflict)
+  OrderCreated : Commit PENDING Order,\nInvoice & Clear Cart
+
+  SortLock --> RowLock
+  RowLock --> StockChoice
+  StockChoice --> Rollback409 : No
+  Rollback409 --> [*]
+  StockChoice --> OrderCreated : Yes
+}
+
+state "3. Payment & Settlement" as S3 {
+  GatewayCharge : POST /api/payments\n& HMAC Check
+  state "Valid?" as PayChoice <<choice>>
+  PayFailed : Record FAILED Txn\nKeep PENDING
+  Confirmed : Payment COMPLETED,\nTxn SUCCESS, CONFIRMED,\nNotify & AuditLog
+
+  GatewayCharge --> PayChoice
+  PayChoice --> PayFailed : Declined
+  PayFailed --> [*]
+  PayChoice --> Confirmed : Verified
+}
+
+state "4. Fulfillment or Cancel" as S4 {
+  state "Action?" as FulfillChoice <<choice>>
+  Cancelled : Cancel Order,\nRestore Stock &\nREFUND Txn
+  Shipped : Admin Dispatch\nSHIPPED -> DELIVERED
+
+  FulfillChoice --> Cancelled : Cancel
+  Cancelled --> [*]
+  FulfillChoice --> Shipped : Dispatch
+  Shipped --> [*]
+}
+
+AddressForm --> SortLock : POST /api/orders
+OrderCreated --> GatewayCharge : Pay
+Confirmed --> FulfillChoice : Fulfill
+
+@enduml

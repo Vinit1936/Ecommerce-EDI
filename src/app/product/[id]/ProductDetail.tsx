@@ -168,7 +168,7 @@ export function ProductDetail({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left Column: Vertical Photo Stack with 0 Gap */}
         <div className="lg:col-span-7 flex flex-col gap-0 border-b lg:border-b-0 border-[#F0301A]/20 pb-8 lg:pb-0">
-          {product.images.map((image, idx) => (
+          {(product.images.length > 0 ? product.images : ['/images/products/hh-01-1.jpg']).map((image, idx) => (
             <div
               key={idx}
               className="relative w-full aspect-square bg-[#FFFFFF] overflow-hidden"
@@ -177,7 +177,7 @@ export function ProductDetail({
                 src={image}
                 alt={`${product.name} detail ${idx + 1}`}
                 fill
-                priority={idx === 0}
+                preload={idx === 0}
                 sizes="(max-width: 1024px) 100vw, 55vw"
                 className="object-cover object-center"
               />

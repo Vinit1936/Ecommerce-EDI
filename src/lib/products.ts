@@ -124,15 +124,28 @@ export async function getProductById(id: string): Promise<Product | null> {
   return row ? toProduct(row) : null;
 }
 
-/** Other products in the same category, excluding the one being viewed. */
+/** Other products in the same category, topping up to `take` so grids stay full. */
 export async function getRelatedProducts(product: Product, take = 4): Promise<Product[]> {
-  const rows = await prisma.product.findMany({
+  const sameCategory = await prisma.product.findMany({
     where: { category: { name: product.category }, NOT: { id: product.id } },
     include: productInclude,
     take,
     orderBy: { sku: 'asc' },
   });
-  return rows.map(toProduct);
+
+  if (sameCategory.length >= take) {
+    return sameCategory.map(toProduct);
+  }
+
+  const excludeIds = [product.id, ...sameCategory.map((r) => r.id)];
+  const backfill = await prisma.product.findMany({
+    where: { id: { notIn: excludeIds } },
+    include: productInclude,
+    take: take - sameCategory.length,
+    orderBy: [{ isFeatured: 'desc' }, { sku: 'asc' }],
+  });
+
+  return [...sameCategory, ...backfill].map(toProduct);
 }
 
 /** Home-page curation: featured or newly added, featured first. */

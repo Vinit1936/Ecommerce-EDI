@@ -63,7 +63,7 @@ export function ProductCard({
       {/* Photo container: edge to edge, square cropped, zero radius, no border/shadow */}
       <div className={`relative w-full overflow-hidden bg-[#FFFFFF] ${aspectClasses[aspectRatio]}`}>
         <Image
-          src={product.images[0]}
+          src={product.images[0] || '/images/products/hh-01-1.jpg'}
           alt={product.name}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

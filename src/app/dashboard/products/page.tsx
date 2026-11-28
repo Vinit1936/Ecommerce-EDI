@@ -35,7 +35,7 @@ const initialForm: ProductFormData = {
   brandId: '',
   description: '',
   details: '',
-  images: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1000&q=80',
+  images: '/images/products/hh-01-1.jpg',
   stockQty: 10,
   sizes: 'S, M, L, XL',
   isFeatured: false,

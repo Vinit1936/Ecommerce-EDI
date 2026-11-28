@@ -110,8 +110,13 @@ export default function AdminInventoryPage() {
   const handleOpenTransfer = (item: InventoryItem) => {
     setTransferProduct(item);
     if (data?.warehouses && data.warehouses.length >= 2) {
-      setFromWarehouseId(data.warehouses[0].id);
-      setToWarehouseId(data.warehouses[1].id);
+      const sorted = [...data.warehouses].sort((a, b) => {
+        const qa = item.warehouseBreakdown.find((wb) => wb.warehouseId === a.id)?.quantityAvailable ?? 0;
+        const qb = item.warehouseBreakdown.find((wb) => wb.warehouseId === b.id)?.quantityAvailable ?? 0;
+        return qb - qa;
+      });
+      setFromWarehouseId(sorted[0].id);
+      setToWarehouseId(sorted[sorted.length - 1].id);
     }
     setTransferQty(1);
     setTransferModalOpen(true);
