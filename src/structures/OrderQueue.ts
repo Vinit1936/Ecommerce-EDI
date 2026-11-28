@@ -1,3 +1,5 @@
+// Team 2: Order & Inventory Management - FIFO Order Processing Queue
+// Provides O(1) linked-node enqueue and dequeue operations for sequential fulfillment
 /**
  * src/structures/OrderQueue.ts
  *
